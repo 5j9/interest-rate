@@ -12,7 +12,8 @@ const RATE_TYPES = ['nominal', 'effective_period'];
 const principalAmountInput = document.getElementById('principalAmount');
 const timeValueInput = document.getElementById('timeValue');
 const timeUnitInputs = document.querySelectorAll('input[name="timeUnit"]');
-const futureValueSpan = document.getElementById('futureValue');
+const futureValueInput = document.getElementById('futureValue');
+const impliedEarSpan = document.getElementById('impliedEar'); // New output
 
 let activeInputId = null; // Tracks the ID of the field last modified
 
@@ -26,7 +27,9 @@ PERIOD_NAMES.forEach(period => {
         if (element) {
             MATRIX_INPUTS[id] = element;
             element.addEventListener('input', (event) => {
-                // Clear the content of all other fields before calculation
+                // When a matrix rate changes, clear FV to switch to FV calculation mode
+                futureValueInput.value = '';
+                // Clear the content of all other rate fields
                 clearAllButOne(id);
                 activeInputId = id;
                 updateAllRates(id);
@@ -35,18 +38,19 @@ PERIOD_NAMES.forEach(period => {
     });
 });
 
-// 2. Setup Future Value listeners
-principalAmountInput.addEventListener('input', calculateFutureValue);
-timeValueInput.addEventListener('input', calculateFutureValue);
+// 2. Setup Future Value / Rate Solver listeners
+principalAmountInput.addEventListener('input', solveOrCalculate);
+futureValueInput.addEventListener('input', solveOrCalculate); // Listen for FV input changes
+timeValueInput.addEventListener('input', solveOrCalculate);
 timeUnitInputs.forEach(input => {
-    input.addEventListener('change', calculateFutureValue);
+    input.addEventListener('change', solveOrCalculate);
 });
 
 // --- Core Conversion Functions ---
 
 /**
  * Clears all fields in the matrix except the one being edited.
- * @param {string} excludeId - The ID of the input field to keep.
+ * @param {string | null} excludeId - The ID of the input field to keep, or null to clear all.
  */
 function clearAllButOne(excludeId) {
     for (const id in MATRIX_INPUTS) {
@@ -71,21 +75,17 @@ function calculateEffectiveAnnualRate(inputId) {
     const rate = inputValue / 100;
     const parts = inputId.split('_');
 
-    // Determine the base type and period from the ID
     let type = parts[0];
     let period = parts[parts.length - 1];
 
-    // Handle the composite type name
     if (parts[1] === 'period') type = 'effective_period';
 
-    const m = MAPPING[period]; // Compounding periods per year
+    const m = MAPPING[period];
 
     if (type === 'effective_period') {
-        // The input is the Effective Rate for the compounding period (r_period).
         // EAR = (1 + r_period)^m - 1
         return Math.pow(1 + rate, m) - 1;
-    } else { // type === 'nominal' (Stated Annual Rate for Period m)
-        // The input is the Stated Annual Rate compounded m times.
+    } else { // type === 'nominal'
         // EAR = (1 + Nominal_Annual/m)^m - 1
         return Math.pow(1 + rate / m, m) - 1;
     }
@@ -93,45 +93,37 @@ function calculateEffectiveAnnualRate(inputId) {
 
 
 /**
- * Updates all other fields in the matrix based on the calculated EAR.
+ * Updates all fields in the matrix based on the calculated EAR.
  * @param {number} earDecimal - The Effective Annual Rate as a decimal.
- * @param {string} excludeId - The ID of the field to skip updating.
+ * @param {string | null} excludeId - The ID of the field to skip updating, or null/undefined.
  */
 function updateMatrix(earDecimal, excludeId) {
-
-    // 1. Iterate through all targets and convert from EAR.
     for (const id in MATRIX_INPUTS) {
         if (id === excludeId) continue;
 
         const parts = id.split('_');
         let type = parts[0];
         let period = parts[parts.length - 1];
-
-        // Handle the composite type name
         if (parts[1] === 'period') type = 'effective_period';
-
         const m = MAPPING[period];
 
-        let result; // The final rate value in percent
+        let result;
 
         if (type === 'effective_period') {
-            // Target: Effective Period Rate (r_period)
-            // Formula: r_period = (1 + EAR)^(1/m) - 1
+            // r_period = (1 + EAR)^(1/m) - 1
             result = (Math.pow(1 + earDecimal, 1 / m) - 1) * 100;
-
-        } else { // type === 'nominal' (Stated Annual Rate for Period m)
-            // Target: Stated Annual Rate (Nominal_m)
-            // Formula: Nominal_m = m * [(1 + EAR)^(1/m) - 1] 
+        } else { // type === 'nominal'
+            // Nominal_m = m * [(1 + EAR)^(1/m) - 1] 
             const effectivePeriodRate = Math.pow(1 + earDecimal, 1 / m) - 1;
             result = (effectivePeriodRate * m) * 100;
         }
 
-        MATRIX_INPUTS[id].value = result.toFixed(6); // Use 6 decimal places for precision
+        MATRIX_INPUTS[id].value = result.toFixed(6); // 6 decimal places for precision
     }
 }
 
 /**
- * Main orchestration function.
+ * Main orchestration function when a rate in the matrix is modified.
  * @param {string} inputId - The ID of the field that was just edited.
  */
 function updateAllRates(inputId) {
@@ -140,69 +132,119 @@ function updateAllRates(inputId) {
     if (ear !== null) {
         updateMatrix(ear, inputId);
     } else {
-        // If the input is invalid (cleared or non-positive), clear the rest of the matrix
         clearAllButOne(inputId);
     }
 
-    // Recalculate Future Value regardless of rate validity (it handles null/zero rates)
-    calculateFutureValue();
+    // Recalculate Future Value (it will run in FV Calculator mode)
+    solveOrCalculate();
 }
 
-// --- Future Value Calculation ---
+// --- Rate Solver Logic ---
 
-function calculateFutureValue() {
-    const principal = parseFloat(principalAmountInput.value || 1000); // Default to 1000
-    const timeValue = parseFloat(timeValueInput.value || 1);
+/**
+ * Calculates the Effective Annual Rate (EAR) given PV, FV, and Time.
+ * Formula: EAR = (FV / PV)^(1/t) - 1
+ */
+function solveForEar(principal, futureValue, timeInYears) {
+    if (principal <= 0 || futureValue <= 0 || timeInYears <= 0 || principal > futureValue) {
+        return null;
+    }
+    const base = futureValue / principal;
+    const exponent = 1 / timeInYears;
+    const earDecimal = Math.pow(base, exponent) - 1;
+
+    return earDecimal;
+}
+
+/**
+ * Converts time inputs (value and unit) into years.
+ */
+function getTimeInYears(timeValue) {
     let timeUnit = 'years';
-
     timeUnitInputs.forEach(input => {
         if (input.checked) {
             timeUnit = input.value;
         }
     });
 
-    // Determine the active EAR from the last input field, or default to 0.
-    let earDecimal = 0;
-    if (activeInputId) {
-        const calculatedEar = calculateEffectiveAnnualRate(activeInputId);
-        if (calculatedEar !== null) {
-            earDecimal = calculatedEar;
-        }
+    switch (timeUnit) {
+        case 'days':
+            return timeValue / 365;
+        case 'months':
+            return timeValue / 12;
+        case 'years':
+        default:
+            return timeValue;
     }
+}
 
-    if (isNaN(principal) || principal < 0 || isNaN(timeValue) || timeValue < 0) {
-        futureValueSpan.textContent = "Invalid Input";
+
+/**
+ * Orchestrates the calculation: Rate Solver OR FV Calculator.
+ */
+function solveOrCalculate() {
+    const principal = parseFloat(principalAmountInput.value || 1000);
+    const timeValue = parseFloat(timeValueInput.value || 1);
+    const timeInYears = getTimeInYears(timeValue);
+    const futureValueInputVal = futureValueInput.value;
+
+    // Basic input validation
+    if (isNaN(principal) || principal <= 0 || isNaN(timeValue) || timeValue <= 0) {
+        futureValueInput.value = "Invalid Input";
+        impliedEarSpan.textContent = "Invalid Input";
         return;
     }
 
-    // Convert time to years
-    let timeInYears;
-    switch (timeUnit) {
-        case 'days':
-            timeInYears = timeValue / 365;
-            break;
-        case 'months':
-            timeInYears = timeValue / 12;
-            break;
-        case 'years':
-        default:
-            timeInYears = timeValue;
-            break;
+    if (futureValueInputVal.trim() !== '' && !isNaN(parseFloat(futureValueInputVal))) {
+        // --- Mode: Rate Solver (FV is provided) ---
+
+        const futureValue = parseFloat(futureValueInputVal);
+        const solvedEar = solveForEar(principal, futureValue, timeInYears);
+
+        if (solvedEar !== null) {
+            // 1. Update the Implied EAR display
+            impliedEarSpan.textContent = (solvedEar * 100).toFixed(4) + '%';
+
+            // 2. Clear the matrix and update all rates based on the solved EAR
+            clearAllButOne(null); // Clear all matrix inputs
+            updateMatrix(solvedEar, null);
+        } else {
+            impliedEarSpan.textContent = 'N/A';
+            clearAllButOne(null);
+        }
+
+    } else {
+        // --- Mode: FV Calculator (FV is empty) ---
+
+        // Determine the active EAR from the last input field, or default to 0.
+        let earDecimal = 0;
+        if (activeInputId) {
+            const calculatedEar = calculateEffectiveAnnualRate(activeInputId);
+            if (calculatedEar !== null) {
+                earDecimal = calculatedEar;
+            }
+        }
+
+        // Formula: FV = PV * (1 + EAR)^t
+        const futureValue = principal * Math.pow(1 + earDecimal, timeInYears);
+
+        // Format and display FV
+        futureValueInput.value = futureValue.toFixed(2);
+
+        // Clear Implied EAR when using FV Calculator mode
+        impliedEarSpan.textContent = '--';
     }
-
-    // Formula: FV = PV * (1 + EAR)^t
-    const futureValue = principal * Math.pow(1 + earDecimal, timeInYears);
-
-    futureValueSpan.textContent = '$' + futureValue.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 }
 
-// Set initial default values and run calculation once
-document.getElementById('principalAmount').value = 1000;
-document.getElementById('timeValue').value = 1;
+// --- Initial Setup ---
+
+// Set initial default values
+principalAmountInput.value = 1000;
+timeValueInput.value = 1;
 document.getElementById('timeUnitYears').checked = true;
 
 // Initialize with a default rate (e.g., 5% Annual EAR)
 const initialRateId = 'nominal_Annual';
 document.getElementById(initialRateId).value = 5;
 activeInputId = initialRateId;
-updateAllRates(initialRateId); 
+updateAllRates(initialRateId);
