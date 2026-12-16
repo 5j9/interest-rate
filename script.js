@@ -14,6 +14,7 @@ const timeValueInput = document.getElementById('timeValue');
 const timeUnitInputs = document.querySelectorAll('input[name="timeUnit"]');
 const futureValueInput = document.getElementById('futureValue');
 const impliedEarSpan = document.getElementById('impliedEar'); // New output
+const interestEarnedSpan = document.getElementById('interestEarned'); // New output
 
 let activeInputId = null; // Tracks the ID of the field last modified
 
@@ -192,6 +193,7 @@ function solveOrCalculate() {
     if (isNaN(principal) || principal <= 0 || isNaN(timeValue) || timeValue <= 0) {
         futureValueInput.value = "Invalid Input";
         impliedEarSpan.textContent = "Invalid Input";
+        interestEarnedSpan.textContent = "--";
         return;
     }
 
@@ -199,6 +201,7 @@ function solveOrCalculate() {
         // --- Mode: Rate Solver (FV is provided) ---
 
         const futureValue = parseFloat(futureValueInputVal);
+        interestEarnedSpan.textContent = (futureValue - principal).toFixed(2);
         const solvedEar = solveForEar(principal, futureValue, timeInYears);
 
         if (solvedEar !== null) {
@@ -211,6 +214,7 @@ function solveOrCalculate() {
         } else {
             impliedEarSpan.textContent = 'N/A';
             clearAllButOne(null);
+            interestEarnedSpan.textContent = "--";
         }
 
     } else {
@@ -230,6 +234,9 @@ function solveOrCalculate() {
 
         // Format and display FV
         futureValueInput.value = futureValue.toFixed(2);
+
+        // Interest Earned = FV - PV (same definition in both modes)
+        interestEarnedSpan.textContent = (futureValue - principal).toFixed(2);
 
         // Clear Implied EAR when using FV Calculator mode
         impliedEarSpan.textContent = '--';
