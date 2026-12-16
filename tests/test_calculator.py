@@ -16,12 +16,13 @@ def open_calculator(page: Page) -> None:
 
 
 def test_initial_calculation(page: Page) -> None:
-    assert amount(page, '#principalAmount') == 1000
-    assert amount(page, '#futureValue') == approx(1050)
-    assert amount(page, '#interestEarned') == approx(50)
+    assert amount(page, '#principalAmount') == 100
+    assert amount(page, '#futureValue') == approx(105)
+    assert amount(page, '#interestEarned') == approx(5)
 
 
 def test_edit_interest_keep_principal(page: Page) -> None:
+    page.locator('#principalAmount').fill('1000')
     page.locator('#interestEarned').fill('100')
 
     assert amount(page, '#principalAmount') == approx(1000)
@@ -29,6 +30,7 @@ def test_edit_interest_keep_principal(page: Page) -> None:
 
 
 def test_edit_interest_keep_future_value(page: Page) -> None:
+    page.locator('#principalAmount').fill('1000')
     page.locator('#interestEditMode').select_option('futureValue')
     page.locator('#interestEarned').fill('100')
 
@@ -37,6 +39,7 @@ def test_edit_interest_keep_future_value(page: Page) -> None:
 
 
 def test_edit_rate_keep_principal(page: Page) -> None:
+    page.locator('#principalAmount').fill('1000')
     page.locator('#nominal_Annual').fill('10')
 
     assert amount(page, '#principalAmount') == approx(1000)
@@ -44,6 +47,7 @@ def test_edit_rate_keep_principal(page: Page) -> None:
 
 
 def test_edit_rate_keep_future_value(page: Page) -> None:
+    page.locator('#principalAmount').fill('1000')
     page.locator('#rateEditMode').select_option('futureValue')
     page.locator('#nominal_Annual').fill('10')
 
@@ -62,6 +66,7 @@ def test_edit_principal(page: Page) -> None:
 
 
 def test_edit_future_value(page: Page) -> None:
+    page.locator('#principalAmount').fill('1000')
     page.locator('#futureValue').fill('1200')
 
     assert amount(page, '#interestEarned') == approx(200)
@@ -71,12 +76,14 @@ def test_edit_future_value(page: Page) -> None:
 
 
 def test_change_time_horizon(page: Page) -> None:
+    page.locator('#principalAmount').fill('1000')
     page.locator('#timeValue').fill('2')
 
     assert amount(page, '#futureValue') == approx(1102.50)
 
 
 def test_zero_interest(page: Page) -> None:
+    page.locator('#principalAmount').fill('1000')
     page.locator('#nominal_Annual').fill('0')
 
     assert amount(page, '#futureValue') == approx(1000)
@@ -84,6 +91,7 @@ def test_zero_interest(page: Page) -> None:
 
 
 def test_negative_interest_keeps_principal(page: Page) -> None:
+    page.locator('#principalAmount').fill('1000')
     interest = page.locator('#interestEarned')
 
     interest.fill('-100')
@@ -94,6 +102,7 @@ def test_negative_interest_keeps_principal(page: Page) -> None:
 
 
 def test_negative_interest_keeps_future_value(page: Page) -> None:
+    page.locator('#principalAmount').fill('1000')
     future_value = page.locator('#futureValue')
     interest = page.locator('#interestEarned')
 
@@ -109,6 +118,7 @@ def test_negative_interest_keeps_future_value(page: Page) -> None:
 def test_future_value_below_principal_solves_negative_ear(
     page: Page,
 ) -> None:
+    page.locator('#principalAmount').fill('1000')
     future_value = page.locator('#futureValue')
 
     future_value.fill('900')
@@ -121,6 +131,7 @@ def test_future_value_below_principal_solves_negative_ear(
 def test_effective_period_rate_of_minus_100_percent_is_rejected(
     page: Page,
 ) -> None:
+    page.locator('#principalAmount').fill('1000')
     page.locator('#effective_period_Annual').fill('-100')
 
     assert page.locator('#impliedEar').inner_text() == 'N/A'
@@ -129,6 +140,7 @@ def test_effective_period_rate_of_minus_100_percent_is_rejected(
 
 
 def test_negative_nominal_annual_rate(page: Page) -> None:
+    page.locator('#principalAmount').fill('1000')
     page.locator('#nominal_Annual').fill('-10')
 
     assert amount(page, '#futureValue') == approx(900)
@@ -142,6 +154,7 @@ def test_negative_nominal_annual_rate(page: Page) -> None:
 def test_nominal_rate_below_minus_100_percent_can_be_valid(
     page: Page,
 ) -> None:
+    page.locator('#principalAmount').fill('1000')
     # A nominal monthly rate of -600% means -50% per month.
     page.locator('#nominal_Monthly').fill('-600')
 
@@ -164,6 +177,7 @@ def test_nominal_rate_below_minus_100_percent_can_be_valid(
 
 
 def test_negative_effective_period_rate(page: Page) -> None:
+    page.locator('#principalAmount').fill('1000')
     page.locator('#effective_period_Monthly').fill('-1')
 
     expected_ear = (1 - 0.01) ** 12 - 1
@@ -182,6 +196,7 @@ def test_negative_effective_period_rate(page: Page) -> None:
 
 
 def test_invalid_nominal_rate_boundary(page: Page) -> None:
+    page.locator('#principalAmount').fill('1000')
     page.locator('#nominal_Monthly').fill('-1200')
 
     assert page.locator('#nominal_Monthly').input_value() == '-1200'
@@ -190,6 +205,7 @@ def test_invalid_nominal_rate_boundary(page: Page) -> None:
 
 
 def test_zero_future_value_is_rejected(page: Page) -> None:
+    page.locator('#principalAmount').fill('1000')
     future_value = page.locator('#futureValue')
 
     future_value.fill('0')
@@ -199,6 +215,7 @@ def test_zero_future_value_is_rejected(page: Page) -> None:
 
 
 def test_interest_cannot_reduce_future_value_to_zero(page: Page) -> None:
+    page.locator('#principalAmount').fill('1000')
     interest = page.locator('#interestEarned')
 
     interest.fill('-1000')

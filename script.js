@@ -353,7 +353,7 @@ function handleTimeChange() {
 
 // --- Initial setup ---
 
-principalAmountInput.value = formatAmount(1000);
+principalAmountInput.value = formatAmount(100);
 timeValueInput.value = '1';
 document.getElementById('timeUnitYears').checked = true;
 
