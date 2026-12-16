@@ -15,8 +15,6 @@ const timeUnitInputs = document.querySelectorAll('input[name="timeUnit"]');
 const futureValueInput = document.getElementById('futureValue');
 const interestEarnedInput = document.getElementById('interestEarned');
 const impliedEarSpan = document.getElementById('impliedEar');
-const rateEditModeInput = document.getElementById('rateEditMode');
-const interestEditModeInput = document.getElementById('interestEditMode');
 
 // The currently selected effective annual rate, as a decimal.
 let currentEar = 0.05;
@@ -208,6 +206,12 @@ function applySolvedEar(ear) {
 
 // --- Calculation flows ---
 
+function getKeepAmount() {
+    return document.querySelector(
+        'input[name="keepAmount"]:checked'
+    ).value;
+}
+
 /**
  * Calculates FV and interest using the current EAR.
  *
@@ -300,7 +304,7 @@ function handleInterestInput() {
     let newPrincipal = principal;
     let newFutureValue = futureValue;
 
-    if (interestEditModeInput.value === 'principal') {
+    if (getKeepAmount() === 'principal') {
         // Keep PV fixed: FV = PV + interest.
         newFutureValue = principal + interest;
     } else {
@@ -339,7 +343,7 @@ function handleRateInput(inputId) {
     currentEar = ear;
     updateMatrix(ear, inputId);
 
-    calculateFromRate(rateEditModeInput.value);
+    calculateFromRate(getKeepAmount());
 }
 
 /**
@@ -348,7 +352,7 @@ function handleRateInput(inputId) {
  * already available in the matrix state and is used for the new horizon.
  */
 function handleTimeChange() {
-    calculateFromRate('principal');
+    calculateFromRate(getKeepAmount());
 }
 
 // --- Initial setup ---

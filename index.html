@@ -77,14 +77,19 @@
                 </div>
 
                 <div>
-                    <label for="rateEditMode" class="block text-sm font-medium text-gray-700 mb-1">
-                        When a rate changes, keep
-                    </label>
-                    <select id="rateEditMode"
-                        class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                        <option value="principal" selected>Principal Amount</option>
-                        <option value="futureValue">Future Value</option>
-                    </select>
+                    <span class="block text-sm font-medium text-gray-700 mb-1">
+                        When inputs change, keep
+                    </span>
+                    <div class="flex space-x-4 text-sm">
+                        <label>
+                            <input type="radio" name="keepAmount" value="principal" checked class="mr-1">
+                            Principal Amount
+                        </label>
+                        <label>
+                            <input type="radio" name="keepAmount" value="futureValue" class="mr-1">
+                            Future Value
+                        </label>
+                    </div>
                 </div>
             </div>
 
@@ -104,14 +109,6 @@
                     </label>
                     <input type="text" inputmode="decimal" id="interestEarned" placeholder="Calculated interest"
                         class="text-2xl font-bold text-gray-800 w-full p-0 border-none focus:outline-none bg-transparent">
-                    <label for="interestEditMode" class="block text-xs font-medium text-gray-600 mt-2 mb-1">
-                        When interest is edited, keep
-                    </label>
-                    <select id="interestEditMode"
-                        class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                        <option value="principal" selected>Principal Amount</option>
-                        <option value="futureValue">Future Value</option>
-                    </select>
                 </div>
 
                 <p class="text-sm font-medium text-red-500 mt-3">

@@ -31,7 +31,7 @@ def test_edit_interest_keep_principal(page: Page) -> None:
 
 def test_edit_interest_keep_future_value(page: Page) -> None:
     page.locator('#principalAmount').fill('1000')
-    page.locator('#interestEditMode').select_option('futureValue')
+    page.locator('input[name="keepAmount"][value="futureValue"]').check()
     page.locator('#interestEarned').fill('100')
 
     assert amount(page, '#futureValue') == approx(1050)
@@ -48,7 +48,7 @@ def test_edit_rate_keep_principal(page: Page) -> None:
 
 def test_edit_rate_keep_future_value(page: Page) -> None:
     page.locator('#principalAmount').fill('1000')
-    page.locator('#rateEditMode').select_option('futureValue')
+    page.locator('input[name="keepAmount"][value="futureValue"]').check()
     page.locator('#nominal_Annual').fill('10')
 
     assert amount(page, '#futureValue') == approx(1050)
@@ -107,7 +107,7 @@ def test_negative_interest_keeps_future_value(page: Page) -> None:
     interest = page.locator('#interestEarned')
 
     future_value.fill('900')
-    page.locator('#interestEditMode').select_option('futureValue')
+    page.locator('input[name="keepAmount"][value="futureValue"]').check()
     interest.fill('-100')
 
     assert amount(page, '#principalAmount') == approx(1000)
@@ -242,3 +242,15 @@ def test_amount_input_accepts_thousand_separators(page: Page) -> None:
 
     assert amount(page, '#principalAmount') == approx(1234567.89)
     assert amount(page, '#futureValue') == approx(1296296.28, abs=0.01)
+
+
+def test_change_time_horizon_keep_future_value(page: Page) -> None:
+    page.locator('#principalAmount').fill('1000')
+    page.locator('input[name="keepAmount"][value="futureValue"]').check()
+
+    original_future_value = amount(page, '#futureValue')
+
+    page.locator('#timeValue').fill('2')
+
+    assert amount(page, '#futureValue') == approx(original_future_value)
+    assert amount(page, '#principalAmount') < 1000
