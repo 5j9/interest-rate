@@ -1,0 +1,53 @@
+[project]
+name = "interest-rate"
+version = "0.1.0"
+requires-python = ">=3.14"
+dependencies = []
+
+[project.urls]
+GitHub = "https://github.com/5j9/interest-rate"
+[dependency-groups]
+dev = [
+    "pytest",
+    "playwright",
+]
+[tool.uv.build-backend]
+module-root = ''
+module-name = "{{ cookiecutter.project_name | replace('.', '_') | replace('-', '_') }}"
+
+
+[tool.ruff]
+line-length = 79
+format.quote-style = 'single'
+[tool.ruff.lint]
+isort.combine-as-imports = true
+ignore = [
+    'B008', # function-call-in-default-argument
+    'B023', # function-uses-loop-variable
+    'BLE001', # blind-except
+    'DTZ', # flake8-datetimez
+    'E721', # Do not compare types, use `isinstance()`
+    'PLE2502', # bidirectional-unicode
+    'PLW1510', # subprocess-run-without-check
+    'RUF001', # ambiguous-unicode-character-string
+    'RUF002', # ambiguous-unicode-character-docstring
+    'RUF003', # ambiguous-unicode-character-comment
+    'RUF012', # mutable-class-default
+    'RUF059', # Unpacked variable never used
+    'SIM102', # collapsible-if
+    'SIM103', # Return the condition directly
+    'SIM115', # Use a context manager for opening files
+    "ANN401", # any-type
+]
+extend-select = ["ANN"]
+
+[tool.pytest]
+addopts = ["--quiet", "--tb=short", "--report-chars=N"]
+truncation_limit_lines = 0
+truncation_limit_chars = 0
+
+[tool.pyrefly]
+infer-with-first-use = false
+min-severity = "info"
+[tool.pyrefly.errors]
+incompatible-comparison = "warn"

@@ -11,7 +11,6 @@
 </head>
 
 <body>
-
     <div class="main-container">
         <div class="text-center mb-6">
             <h1 class="text-3xl font-bold text-gray-800">Universal Interest Rate Converter</h1>
@@ -38,21 +37,26 @@
             <div class="grid-row-label">Annual</div>
             <div class="grid-cell"><input type="number" id="nominal_Annual" data-periods="1"></div>
             <div class="grid-cell"><input type="number" id="effective_period_Annual" data-periods="1"></div>
-
         </div>
 
-        <h2 class="text-xl font-semibold text-gray-700 mb-4">Calculate Future Value (Based on Effective Annual Rate)
+        <h2 class="text-xl font-semibold text-gray-700 mb-4">
+            Calculate Future Value (Based on Effective Annual Rate)
         </h2>
+
         <div class="future-value-section">
             <div class="flex-1 space-y-4">
                 <div>
-                    <label for="principalAmount" class="block text-sm font-medium text-gray-700 mb-1">Principal
-                        Amount</label>
-                    <input type="number" id="principalAmount" value="1000"
+                    <label for="principalAmount" class="block text-sm font-medium text-gray-700 mb-1">
+                        Principal Amount
+                    </label>
+                    <input type="text" inputmode="decimal" id="principalAmount" value="1000"
                         class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
                 </div>
+
                 <div>
-                    <label for="timeHorizon" class="block text-sm font-medium text-gray-700 mb-1">Time Horizon</label>
+                    <label for="timeHorizon" class="block text-sm font-medium text-gray-700 mb-1">
+                        Time Horizon
+                    </label>
                     <div class="time-horizon-group">
                         <input type="number" id="timeValue" value="1"
                             class="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
@@ -71,22 +75,50 @@
                         </div>
                     </div>
                 </div>
+
+                <div>
+                    <label for="rateEditMode" class="block text-sm font-medium text-gray-700 mb-1">
+                        When a rate changes, keep
+                    </label>
+                    <select id="rateEditMode"
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <option value="principal" selected>Principal Amount</option>
+                        <option value="futureValue">Future Value</option>
+                    </select>
+                </div>
             </div>
 
             <div class="future-value-result">
-                <p class="text-sm font-medium text-gray-700">Future Value:</p>
-                <input type="number" id="futureValue" placeholder="Calculated FV or Input to solve for rate"
-                    class="text-3xl font-bold text-gray-800 w-full p-0 border-none focus:outline-none bg-transparent">
-                <p class="text-sm font-medium text-gray-700 mt-4">
-                    Interest Earned:
+                <div>
+                    <label for="futureValue" class="text-sm font-medium text-gray-700">
+                        Future Value
+                    </label>
+                    <input type="text" inputmode="decimal" id="futureValue"
+                        placeholder="Calculated FV or input to solve for rate"
+                        class="text-3xl font-bold text-gray-800 w-full p-0 border-none focus:outline-none bg-transparent">
+                </div>
+
+                <div class="mt-4">
+                    <label for="interestEarned" class="text-sm font-medium text-gray-700">
+                        Interest Earned
+                    </label>
+                    <input type="text" inputmode="decimal" id="interestEarned" placeholder="Calculated interest"
+                        class="text-2xl font-bold text-gray-800 w-full p-0 border-none focus:outline-none bg-transparent">
+                    <label for="interestEditMode" class="block text-xs font-medium text-gray-600 mt-2 mb-1">
+                        When interest is edited, keep
+                    </label>
+                    <select id="interestEditMode"
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <option value="principal" selected>Principal Amount</option>
+                        <option value="futureValue">Future Value</option>
+                    </select>
+                </div>
+
+                <p class="text-sm font-medium text-red-500 mt-3">
+                    Implied EAR: <span id="impliedEar">--</span>
                 </p>
-                <p id="interestEarned" class="text-2xl font-bold text-gray-800">
-                    --
-                </p>
-                <p class="text-sm font-medium text-red-500 mt-2">Implied EAR: <span id="impliedEar">--</span></p>
             </div>
         </div>
-
     </div>
 
     <script src="script.js"></script>
