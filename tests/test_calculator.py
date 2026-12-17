@@ -1,18 +1,19 @@
+from collections.abc import Generator
+from math import log, log1p
+
 from playwright.sync_api import Page
 from pytest import approx, fixture
+
+
+@fixture(autouse=True)
+def open_calculator(page: Page, base_url: str) -> Generator[None]:
+    page.goto(f'{base_url}/')
+    yield
 
 
 def amount(page: Page, selector: str) -> float:
     value = page.locator(selector).input_value()
     return float(value.replace(',', ''))
-
-
-@fixture(autouse=True)
-def open_calculator(page: Page) -> None:
-    from pathlib import Path
-
-    index_html = Path(__file__).parents[1] / 'index.html'
-    page.goto(index_html.as_uri())
 
 
 def test_initial_calculation(page: Page) -> None:
@@ -31,8 +32,13 @@ def test_edit_interest_keep_principal(page: Page) -> None:
 
 def test_edit_interest_keep_future_value(page: Page) -> None:
     page.locator('#principalAmount').fill('1000')
-    page.locator('input[name="keepAmount"][value="futureValue"]').check()
-    page.locator('#interestEarned').fill('100')
+    interest = page.locator('#interestEarned')
+    interest.focus()
+    page.locator(
+        '#interestCalculationOptions [data-group="amount"] '
+        'button[data-target="principalAmount"]'
+    ).click()
+    interest.fill('100')
 
     assert amount(page, '#futureValue') == approx(1050)
     assert amount(page, '#principalAmount') == approx(950)
@@ -48,8 +54,15 @@ def test_edit_rate_keep_principal(page: Page) -> None:
 
 def test_edit_rate_keep_future_value(page: Page) -> None:
     page.locator('#principalAmount').fill('1000')
-    page.locator('input[name="keepAmount"][value="futureValue"]').check()
-    page.locator('#nominal_Annual').fill('10')
+
+    rate = page.locator('#nominal_Annual')
+    rate.focus()
+
+    page.locator(
+        '#calculationOptions button[data-target="principalAmount"]'
+    ).click()
+
+    rate.fill('10')
 
     assert amount(page, '#futureValue') == approx(1050)
     assert amount(page, '#principalAmount') == approx(
@@ -67,6 +80,9 @@ def test_edit_principal(page: Page) -> None:
 
 def test_edit_future_value(page: Page) -> None:
     page.locator('#principalAmount').fill('1000')
+
+    page.locator('#calculationOptions button[data-target="rate"]').click()
+
     page.locator('#futureValue').fill('1200')
 
     assert amount(page, '#interestEarned') == approx(200)
@@ -107,7 +123,11 @@ def test_negative_interest_keeps_future_value(page: Page) -> None:
     interest = page.locator('#interestEarned')
 
     future_value.fill('900')
-    page.locator('input[name="keepAmount"][value="futureValue"]').check()
+    interest.focus()
+    page.locator(
+        '#interestCalculationOptions [data-group="amount"] '
+        'button[data-target="principalAmount"]'
+    ).click()
     interest.fill('-100')
 
     assert amount(page, '#principalAmount') == approx(1000)
@@ -119,8 +139,10 @@ def test_future_value_below_principal_solves_negative_ear(
     page: Page,
 ) -> None:
     page.locator('#principalAmount').fill('1000')
-    future_value = page.locator('#futureValue')
 
+    page.locator('#calculationOptions button[data-target="rate"]').click()
+
+    future_value = page.locator('#futureValue')
     future_value.fill('900')
 
     assert amount(page, '#interestEarned') == approx(-100)
@@ -246,11 +268,258 @@ def test_amount_input_accepts_thousand_separators(page: Page) -> None:
 
 def test_change_time_horizon_keep_future_value(page: Page) -> None:
     page.locator('#principalAmount').fill('1000')
-    page.locator('input[name="keepAmount"][value="futureValue"]').check()
+
+    time = page.locator('#timeValue')
+    time.focus()
+
+    page.locator(
+        '#calculationOptions button[data-target="principalAmount"]'
+    ).click()
 
     original_future_value = amount(page, '#futureValue')
 
-    page.locator('#timeValue').fill('2')
+    time.fill('2')
 
     assert amount(page, '#futureValue') == approx(original_future_value)
     assert amount(page, '#principalAmount') < 1000
+
+
+def test_invalid_future_value_does_not_update_interest_earned(
+    page: Page,
+) -> None:
+    page.locator('#principalAmount').fill('1000')
+
+    page.locator('#calculationOptions button[data-target="rate"]').click()
+
+    page.locator('#futureValue').fill('0')
+
+    assert page.locator('#interestEarned').input_value() == ''
+    assert page.locator('#impliedEar').inner_text() == 'N/A'
+
+
+def test_invalid_time_horizon_clears_calculation_result(
+    page: Page,
+) -> None:
+    page.locator('#principalAmount').fill('1000')
+
+    principal = amount(page, '#principalAmount')
+    future_value = amount(page, '#futureValue')
+
+    page.locator('#timeValue').fill('0')
+
+    assert amount(page, '#principalAmount') == approx(principal)
+    assert amount(page, '#futureValue') == approx(future_value)
+    assert page.locator('#interestEarned').input_value() == ''
+    assert page.locator('#impliedEar').inner_text() == 'N/A'
+
+
+def test_edit_interest_update_time_horizon(page: Page) -> None:
+    page.locator('#principalAmount').fill('1000')
+
+    original_future_value = amount(page, '#futureValue')
+    original_ear = float(
+        page.locator('#effective_period_Annual').input_value()
+    )
+
+    interest = page.locator('#interestEarned')
+    interest.focus()
+
+    page.locator(
+        '#interestCalculationOptions [data-group="amount"] '
+        'button[data-target="principalAmount"]'
+    ).click()
+
+    page.locator(
+        '#interestCalculationOptions [data-group="update"] '
+        'button[data-target="time"]'
+    ).click()
+
+    interest.fill('100')
+
+    assert amount(page, '#futureValue') == approx(original_future_value)
+    assert amount(page, '#principalAmount') == approx(
+        original_future_value - 100
+    )
+    assert float(page.locator('#timeValue').input_value()) == approx(
+        # ln(F/P) / ln(1 + EAR)
+        log(original_future_value / (original_future_value - 100))
+        / log1p(original_ear / 100)
+    )
+
+
+def test_edit_interest_update_time_horizon_keep_principal(
+    page: Page,
+) -> None:
+    page.locator('#principalAmount').fill('1000')
+
+    original_ear = float(
+        page.locator('#effective_period_Annual').input_value()
+    )
+
+    interest = page.locator('#interestEarned')
+    interest.focus()
+
+    page.locator(
+        '#interestCalculationOptions [data-group="update"] '
+        'button[data-target="time"]'
+    ).click()
+
+    interest.fill('200')
+
+    assert amount(page, '#principalAmount') == approx(1000)
+    assert amount(page, '#futureValue') == approx(1200)
+    assert float(page.locator('#timeValue').input_value()) == approx(
+        log(1.2) / log1p(original_ear / 100)
+    )
+
+
+def test_edit_interest_update_rate_keep_principal(
+    page: Page,
+) -> None:
+    page.locator('#principalAmount').fill('1000')
+
+    interest = page.locator('#interestEarned')
+    interest.focus()
+    interest.fill('200')
+
+    assert amount(page, '#principalAmount') == approx(1000)
+    assert amount(page, '#futureValue') == approx(1200)
+    assert float(
+        page.locator('#effective_period_Annual').input_value()
+    ) == approx(20)
+    assert float(page.locator('#timeValue').input_value()) == approx(1)
+
+
+def test_edit_interest_update_rate_keep_future_value(
+    page: Page,
+) -> None:
+    page.locator('#principalAmount').fill('1000')
+
+    original_future_value = amount(page, '#futureValue')
+
+    interest = page.locator('#interestEarned')
+    interest.focus()
+
+    page.locator(
+        '#interestCalculationOptions [data-group="amount"] '
+        'button[data-target="principalAmount"]'
+    ).click()
+
+    interest.fill('100')
+
+    assert amount(page, '#futureValue') == approx(original_future_value)
+    assert amount(page, '#principalAmount') == approx(
+        original_future_value - 100
+    )
+    assert float(
+        page.locator('#effective_period_Annual').input_value()
+    ) == approx(
+        (original_future_value / (original_future_value - 100) - 1) * 100
+    )
+    assert float(page.locator('#timeValue').input_value()) == approx(1)
+
+
+def test_interest_options_remain_visible_when_focused(
+    page: Page,
+) -> None:
+    interest = page.locator('#interestEarned')
+    options = page.locator('#interestCalculationOptions')
+
+    interest.focus()
+    assert options.is_visible()
+
+    page.locator(
+        '#interestCalculationOptions [data-group="amount"] '
+        'button[data-target="principalAmount"]'
+    ).focus()
+
+    assert options.is_visible()
+
+
+def test_interest_options_hide_when_focus_leaves_group(
+    page: Page,
+) -> None:
+    page.locator('#interestEarned').focus()
+
+    options = page.locator('#interestCalculationOptions')
+    assert options.is_visible()
+
+    page.locator('#principalAmount').focus()
+
+    assert not options.is_visible()
+
+
+def test_calculation_targets_persist_when_switching_modes(
+    page: Page,
+) -> None:
+    # Select principal as the normal calculation target.
+    page.locator('#timeValue').focus()
+    page.locator(
+        '#calculationOptions button[data-target="principalAmount"]'
+    ).click()
+
+    # Enter Interest Earned mode and change its amount target.
+    interest = page.locator('#interestEarned')
+    interest.focus()
+
+    page.locator(
+        '#interestCalculationOptions [data-group="amount"] '
+        'button[data-target="principalAmount"]'
+    ).click()
+
+    # Leave Interest Earned mode.
+    page.locator('#principalAmount').focus()
+
+    assert page.locator('#interestCalculationOptions').is_hidden()
+
+    # Return to normal mode and check its previous selection.
+    page.locator('#timeValue').focus()
+
+    assert (
+        page.locator(
+            '#calculationOptions button[data-target="principalAmount"]'
+        ).get_attribute('aria-pressed')
+        == 'true'
+    )
+
+
+def test_normal_calculation_options_have_one_pressed_target(
+    page: Page,
+) -> None:
+    options = page.locator('#calculationOptions')
+
+    assert options.locator('button[aria-pressed="true"]').count() == 1
+
+    page.locator('#timeValue').focus()
+    options.locator('button[data-target="principalAmount"]').click()
+
+    assert options.locator('button[aria-pressed="true"]').count() == 1
+    assert (
+        options.locator('button[aria-pressed="true"]').get_attribute(
+            'data-target'
+        )
+        == 'principalAmount'
+    )
+
+
+def test_interest_calculation_options_have_one_pressed_target_per_group(
+    page: Page,
+) -> None:
+    page.locator('#interestEarned').focus()
+
+    for group, target in [('amount', 'principalAmount'), ('update', 'time')]:
+        options = page.locator(
+            f'#interestCalculationOptions [data-group="{group}"]'
+        )
+
+        assert options.locator('button[aria-pressed="true"]').count() == 1
+
+        options.locator(f'button[data-target="{target}"]').click()
+
+        assert options.locator('button[aria-pressed="true"]').count() == 1
+        assert (
+            options.locator('button[aria-pressed="true"]').get_attribute(
+                'data-target'
+            )
+            == target
+        )

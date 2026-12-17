@@ -2,10 +2,10 @@
 <html lang="en">
 
 <head>
-    <link rel="stylesheet" href="styles.css">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Interest Rate Converter</title>
+    <link rel="stylesheet" href="styles.css">
     <link rel="icon"
         href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💰</text></svg>">
 </head>
@@ -49,7 +49,7 @@
                     <label for="principalAmount" class="block text-sm font-medium text-gray-700 mb-1">
                         Principal Amount
                     </label>
-                    <input type="text" inputmode="decimal" id="principalAmount" value="1000"
+                    <input type="text" inputmode="decimal" id="principalAmount" value="100"
                         class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
                 </div>
 
@@ -75,22 +75,6 @@
                         </div>
                     </div>
                 </div>
-
-                <div>
-                    <span class="block text-sm font-medium text-gray-700 mb-1">
-                        When inputs change, keep
-                    </span>
-                    <div class="flex space-x-4 text-sm">
-                        <label>
-                            <input type="radio" name="keepAmount" value="principal" checked class="mr-1">
-                            Principal Amount
-                        </label>
-                        <label>
-                            <input type="radio" name="keepAmount" value="futureValue" class="mr-1">
-                            Future Value
-                        </label>
-                    </div>
-                </div>
             </div>
 
             <div class="future-value-result">
@@ -98,8 +82,7 @@
                     <label for="futureValue" class="text-sm font-medium text-gray-700">
                         Future Value
                     </label>
-                    <input type="text" inputmode="decimal" id="futureValue"
-                        placeholder="Calculated FV or input to solve for rate"
+                    <input type="text" inputmode="decimal" id="futureValue" placeholder="Future Value"
                         class="text-3xl font-bold text-gray-800 w-full p-0 border-none focus:outline-none bg-transparent">
                 </div>
 
@@ -107,8 +90,46 @@
                     <label for="interestEarned" class="text-sm font-medium text-gray-700">
                         Interest Earned
                     </label>
-                    <input type="text" inputmode="decimal" id="interestEarned" placeholder="Calculated interest"
+                    <input type="text" inputmode="decimal" id="interestEarned" placeholder="Interest Earned"
                         class="text-2xl font-bold text-gray-800 w-full p-0 border-none focus:outline-none bg-transparent">
+                </div>
+
+                <div class="mt-4">
+                    <label id="calculationOptionsLabel" class="block text-sm font-medium text-gray-700 mb-1">
+                        Calculate
+                    </label>
+
+                    <div id="calculationOptions" class="flex flex-wrap gap-2" role="group"
+                        aria-labelledby="calculationOptionsLabel">
+                        <button type="button" data-target="futureValue" class="calculation-toggle">FV</button>
+                        <button type="button" data-target="principalAmount" class="calculation-toggle">P</button>
+                        <button type="button" data-target="rate" class="calculation-toggle">IR</button>
+                        <button type="button" data-target="time" class="calculation-toggle">TH</button>
+                    </div>
+
+                    <div id="interestCalculationOptions" class="mt-3" hidden>
+                        <div class="text-xs font-medium text-gray-500 mb-1" id="interestAmountLabel">
+                            CALCULATE
+                        </div>
+                        <div class="flex flex-wrap gap-2" data-group="amount" role="group"
+                            aria-labelledby="interestAmountLabel">
+                            <button type="button" data-target="futureValue" class="calculation-toggle">FV</button>
+                            <button type="button" data-target="principalAmount" class="calculation-toggle">P</button>
+                        </div>
+
+                        <div class="text-xs font-medium text-gray-500 mt-3 mb-1" id="interestUpdateLabel">
+                            UPDATE
+                        </div>
+                        <div class="flex flex-wrap gap-2" data-group="update" role="group"
+                            aria-labelledby="interestUpdateLabel">
+                            <button type="button" data-target="rate" class="calculation-toggle">IR</button>
+                            <button type="button" data-target="time" class="calculation-toggle">TH</button>
+                        </div>
+
+                        <p class="text-xs text-gray-500 mt-2">
+                            The other amount or variable remains unchanged.
+                        </p>
+                    </div>
                 </div>
 
                 <p class="text-sm font-medium text-red-500 mt-3">
@@ -118,7 +139,7 @@
         </div>
     </div>
 
-    <script src="script.js"></script>
+    <script type="module" src="js/main.js"></script>
 </body>
 
 </html>
