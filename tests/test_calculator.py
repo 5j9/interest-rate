@@ -530,3 +530,25 @@ def test_calculation_toggles_support_keyboard_activation(
     update_target.press('Enter')
 
     assert update_target.get_attribute('aria-pressed') == 'true'
+
+
+def test_fractional_time_horizon(page: Page) -> None:
+    page.locator('#principalAmount').fill('100')
+    page.locator('#timeValue').fill('0.5')
+
+    assert page.locator('#futureValue').input_value() == '102.47'
+
+
+def test_rate_close_to_negative_100_percent(page: Page) -> None:
+    page.locator('#nominal_Annual').fill('-99.9')
+
+    assert page.locator('#futureValue').input_value() == '0.10'
+
+
+def test_overflow_does_not_display_invalid_result(page: Page) -> None:
+    page.locator('#timeValue').fill('2000')
+    page.locator('#nominal_Annual').fill('100')
+
+    assert page.locator('#futureValue').input_value() == ''
+    assert page.locator('#interestEarned').input_value() == ''
+    assert page.locator('#impliedEar').inner_text() == 'N/A'
