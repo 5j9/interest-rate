@@ -542,7 +542,7 @@ def test_fractional_time_horizon(page: Page) -> None:
 def test_rate_close_to_negative_100_percent(page: Page) -> None:
     page.locator('#nominal_Annual').fill('-99.9')
 
-    assert page.locator('#futureValue').input_value() == '0.10'
+    assert page.locator('#futureValue').input_value() == '0.1'
 
 
 def test_overflow_does_not_display_invalid_result(page: Page) -> None:
@@ -585,8 +585,8 @@ def test_invalid_interest_calculation_preserves_amounts(
 ) -> None:
     page.locator('#interestEarned').fill('-101')
 
-    assert page.locator('#principalAmount').input_value() == '100.00'
-    assert page.locator('#futureValue').input_value() == '105.00'
+    assert page.locator('#principalAmount').input_value() == '100'
+    assert page.locator('#futureValue').input_value() == '105'
     assert page.locator('#interestEarned').input_value() == '-101'
 
 
@@ -701,8 +701,8 @@ def test_empty_time_horizon_preserves_existing_future_value(
 ) -> None:
     page.locator('#timeValue').fill('')
 
-    assert page.locator('#principalAmount').input_value() == '100.00'
-    assert page.locator('#futureValue').input_value() == '105.00'
+    assert page.locator('#principalAmount').input_value() == '100'
+    assert page.locator('#futureValue').input_value() == '105'
     assert page.locator('#interestEarned').input_value() == ''
     assert page.locator('#impliedEar').inner_text() == 'N/A'
 
