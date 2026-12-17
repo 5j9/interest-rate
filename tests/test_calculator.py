@@ -565,3 +565,16 @@ def test_principal_overflow_does_not_display_invalid_result(
 
     assert page.locator('#principalAmount').input_value() == ''
     assert page.locator('#interestEarned').input_value() == ''
+
+
+def test_future_value_overflow_clears_implied_ear(page: Page) -> None:
+    page.locator('#calculationOptions button[data-target="rate"]').click()
+
+    assert page.locator('#impliedEar').inner_text() == '5.0000%'
+
+    page.locator('#timeValue').fill('2000')
+    page.locator('#nominal_Annual').fill('100')
+
+    assert page.locator('#futureValue').input_value() == ''
+    assert page.locator('#interestEarned').input_value() == ''
+    assert page.locator('#impliedEar').inner_text() == 'N/A'

@@ -289,7 +289,7 @@ function calculateForTarget(target) {
             result = calculateFutureValue(principal, currentEar, timeInYears);
             if (result === null) {
                 futureValueInput.value = '';
-                interestEarnedInput.value = '';
+                clearCalculationResult();
                 return;
             }
 
