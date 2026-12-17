@@ -304,6 +304,7 @@ function calculateForTarget(target) {
 
             result = calculatePrincipalAmount(futureValue, currentEar, timeInYears);
             if (result === null) {
+                principalAmountInput.value = '';
                 clearCalculationResult();
                 return;
             }

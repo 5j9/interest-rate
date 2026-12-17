@@ -552,3 +552,16 @@ def test_overflow_does_not_display_invalid_result(page: Page) -> None:
     assert page.locator('#futureValue').input_value() == ''
     assert page.locator('#interestEarned').input_value() == ''
     assert page.locator('#impliedEar').inner_text() == 'N/A'
+
+
+def test_principal_overflow_does_not_display_invalid_result(
+    page: Page,
+) -> None:
+    page.locator('#timeValue').fill('200')
+    page.locator('#nominal_Annual').fill('-99.9')
+
+    # Supply a valid Future Value to trigger Principal Amount calculation.
+    page.locator('#futureValue').fill('100')
+
+    assert page.locator('#principalAmount').input_value() == ''
+    assert page.locator('#interestEarned').input_value() == ''
