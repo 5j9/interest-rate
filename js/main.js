@@ -504,7 +504,7 @@ function handleRateInput(inputId) {
 
 // --- Initial setup ---
 
-principalAmountInput.value = formatAmount(100);
+principalAmountInput.value = formatAmount(1000);
 timeValueInput.value = '1';
 
 const timeUnitYears = /** @type {HTMLInputElement | null} */ (
