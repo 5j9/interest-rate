@@ -684,3 +684,60 @@ def test_invalid_time_clears_future_value_when_time_is_target(
 
     assert page.locator('#futureValue').input_value() == ''
     assert page.locator('#interestEarned').input_value() == ''
+
+
+def test_changing_time_unit_recalculates_future_value(
+    page: Page,
+) -> None:
+    page.locator('#timeValue').fill('12')
+    page.locator('#timeUnitMonths').check()
+
+    assert amount(page, '#futureValue') == approx(105)
+    assert amount(page, '#interestEarned') == approx(5)
+
+
+def test_empty_time_horizon_preserves_existing_future_value(
+    page: Page,
+) -> None:
+    page.locator('#timeValue').fill('')
+
+    assert page.locator('#principalAmount').input_value() == '100.00'
+    assert page.locator('#futureValue').input_value() == '105.00'
+    assert page.locator('#interestEarned').input_value() == ''
+    assert page.locator('#impliedEar').inner_text() == 'N/A'
+
+
+def test_calculator_recovers_after_empty_time_horizon(
+    page: Page,
+) -> None:
+    time_value = page.locator('#timeValue')
+
+    time_value.fill('')
+    time_value.fill('1')
+
+    assert amount(page, '#futureValue') == approx(105)
+    assert amount(page, '#interestEarned') == approx(5)
+
+
+def test_empty_interest_preserves_amounts(
+    page: Page,
+) -> None:
+    page.locator('#interestEarned').fill('')
+
+    assert amount(page, '#principalAmount') == approx(100)
+    assert amount(page, '#futureValue') == approx(105)
+    assert page.locator('#interestEarned').input_value() == ''
+    assert page.locator('#impliedEar').inner_text() == 'N/A'
+
+
+def test_calculator_recovers_after_empty_interest(
+    page: Page,
+) -> None:
+    interest = page.locator('#interestEarned')
+
+    interest.fill('')
+    interest.fill('5')
+
+    assert amount(page, '#principalAmount') == approx(100)
+    assert amount(page, '#futureValue') == approx(105)
+    assert amount(page, '#interestEarned') == approx(5)
