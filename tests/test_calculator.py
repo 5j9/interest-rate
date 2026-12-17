@@ -35,8 +35,7 @@ def test_edit_interest_keep_future_value(page: Page) -> None:
     interest = page.locator('#interestEarned')
     interest.focus()
     page.locator(
-        '#interestCalculationOptions [data-group="amount"] '
-        'button[data-target="principalAmount"]'
+        '#calculationOptions button[data-target="principalAmount"]'
     ).click()
     interest.fill('100')
 
@@ -125,8 +124,7 @@ def test_negative_interest_keeps_future_value(page: Page) -> None:
     future_value.fill('900')
     interest.focus()
     page.locator(
-        '#interestCalculationOptions [data-group="amount"] '
-        'button[data-target="principalAmount"]'
+        '#calculationOptions button[data-target="principalAmount"]'
     ).click()
     interest.fill('-100')
 
@@ -325,14 +323,9 @@ def test_edit_interest_update_time_horizon(page: Page) -> None:
     interest.focus()
 
     page.locator(
-        '#interestCalculationOptions [data-group="amount"] '
-        'button[data-target="principalAmount"]'
+        '#calculationOptions button[data-target="principalAmount"]'
     ).click()
-
-    page.locator(
-        '#interestCalculationOptions [data-group="update"] '
-        'button[data-target="time"]'
-    ).click()
+    page.locator('#calculationOptions button[data-target="time"]').click()
 
     interest.fill('100')
 
@@ -359,10 +352,7 @@ def test_edit_interest_update_time_horizon_keep_principal(
     interest = page.locator('#interestEarned')
     interest.focus()
 
-    page.locator(
-        '#interestCalculationOptions [data-group="update"] '
-        'button[data-target="time"]'
-    ).click()
+    page.locator('#calculationOptions button[data-target="time"]').click()
 
     interest.fill('200')
 
@@ -401,8 +391,7 @@ def test_edit_interest_update_rate_keep_future_value(
     interest.focus()
 
     page.locator(
-        '#interestCalculationOptions [data-group="amount"] '
-        'button[data-target="principalAmount"]'
+        '#calculationOptions button[data-target="principalAmount"]'
     ).click()
 
     interest.fill('100')
@@ -419,21 +408,16 @@ def test_edit_interest_update_rate_keep_future_value(
     assert float(page.locator('#timeValue').input_value()) == approx(1)
 
 
-def test_interest_options_remain_visible_when_focused(
-    page: Page,
-) -> None:
+def test_interest_options_remain_visible_when_focused(page: Page) -> None:
     interest = page.locator('#interestEarned')
-    options = page.locator('#interestCalculationOptions')
+    hint = page.locator('#interestCalculationHint')
+    options = page.locator('#calculationOptions')
 
     interest.focus()
-    assert options.is_visible()
+    assert hint.is_visible()
 
-    page.locator(
-        '#interestCalculationOptions [data-group="amount"] '
-        'button[data-target="principalAmount"]'
-    ).focus()
-
-    assert options.is_visible()
+    options.locator('button[data-target="principalAmount"]').focus()
+    assert hint.is_visible()
 
 
 def test_interest_options_hide_when_focus_leaves_group(
@@ -441,12 +425,12 @@ def test_interest_options_hide_when_focus_leaves_group(
 ) -> None:
     page.locator('#interestEarned').focus()
 
-    options = page.locator('#interestCalculationOptions')
-    assert options.is_visible()
+    hint = page.locator('#interestCalculationHint')
+    assert hint.is_visible()
 
     page.locator('#principalAmount').focus()
 
-    assert not options.is_visible()
+    assert hint.is_hidden()
 
 
 def test_calculation_targets_persist_when_switching_modes(
@@ -458,19 +442,18 @@ def test_calculation_targets_persist_when_switching_modes(
         '#calculationOptions button[data-target="principalAmount"]'
     ).click()
 
-    # Enter Interest Earned mode and change its amount target.
+    # Enter Interest Earned mode and change its amount and update targets.
     interest = page.locator('#interestEarned')
     interest.focus()
-
-    page.locator(
-        '#interestCalculationOptions [data-group="amount"] '
-        'button[data-target="principalAmount"]'
-    ).click()
+    options = page.locator('#calculationOptions')
+    options.locator('button[data-target="principalAmount"]').click()
+    options.locator('button[data-target="time"]').click()
+    assert options.locator('button[aria-pressed="true"]').count() == 2
 
     # Leave Interest Earned mode.
     page.locator('#principalAmount').focus()
 
-    assert page.locator('#interestCalculationOptions').is_hidden()
+    assert page.locator('#interestCalculationHint').is_hidden()
 
     # Return to normal mode and check its previous selection.
     page.locator('#timeValue').focus()
@@ -502,58 +485,47 @@ def test_normal_calculation_options_have_one_pressed_target(
     )
 
 
-def test_interest_calculation_options_have_one_pressed_target_per_group(
+def test_interest_calculation_options_have_two_pressed_targets(
     page: Page,
 ) -> None:
     page.locator('#interestEarned').focus()
+    options = page.locator('#calculationOptions')
 
-    for group, target in [('amount', 'principalAmount'), ('update', 'time')]:
-        options = page.locator(
-            f'#interestCalculationOptions [data-group="{group}"]'
-        )
+    assert options.locator('button[aria-pressed="true"]').count() == 2
 
-        assert options.locator('button[aria-pressed="true"]').count() == 1
-
+    for target in ['principalAmount', 'time']:
         options.locator(f'button[data-target="{target}"]').click()
+        assert options.locator('button[aria-pressed="true"]').count() == 2
 
-        assert options.locator('button[aria-pressed="true"]').count() == 1
-        assert (
-            options.locator('button[aria-pressed="true"]').get_attribute(
-                'data-target'
-            )
-            == target
-        )
+    pressed = options.locator('button[aria-pressed="true"]')
+    assert pressed.count() == 2
+    assert pressed.nth(0).get_attribute('data-target') == 'principalAmount'
+    assert pressed.nth(1).get_attribute('data-target') == 'time'
 
 
 def test_calculation_toggles_support_keyboard_activation(
     page: Page,
 ) -> None:
+    options = page.locator('#calculationOptions')
+
     # Normal calculation group: Enter.
-    normal_target = page.locator(
-        '#calculationOptions button[data-target="principalAmount"]'
-    )
+    normal_target = options.locator('button[data-target="principalAmount"]')
     normal_target.focus()
     normal_target.press('Enter')
 
     assert normal_target.get_attribute('aria-pressed') == 'true'
 
-    # Interest Earned amount group: Space.
+    # Interest Earned mode: Space toggles the amount target.
     page.locator('#interestEarned').focus()
 
-    amount_target = page.locator(
-        '#interestCalculationOptions [data-group="amount"] '
-        'button[data-target="principalAmount"]'
-    )
+    amount_target = options.locator('button[data-target="principalAmount"]')
     amount_target.focus()
     amount_target.press('Space')
 
     assert amount_target.get_attribute('aria-pressed') == 'true'
 
-    # Interest Earned update group: Enter.
-    update_target = page.locator(
-        '#interestCalculationOptions [data-group="update"] '
-        'button[data-target="time"]'
-    )
+    # Interest Earned mode: Enter toggles the update target.
+    update_target = options.locator('button[data-target="time"]')
     update_target.focus()
     update_target.press('Enter')
 

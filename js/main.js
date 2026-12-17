@@ -22,7 +22,8 @@ const interestEarnedInput = document.getElementById('interestEarned');
 const impliedEarSpan = document.getElementById('impliedEar');
 
 const calculationOptions = document.getElementById('calculationOptions');
-const interestCalculationOptions = document.getElementById('interestCalculationOptions');
+const interestCalculationHint = document.getElementById('interestCalculationHint');
+
 
 const MATRIX_INPUTS = Object.create(null);
 
@@ -161,30 +162,18 @@ function applySolvedEar(ear) {
 // --- Toggle buttons ---
 
 function renderCalculationOptions() {
-    calculationOptions.hidden = interestMode;
-    interestCalculationOptions.hidden = !interestMode;
+    interestCalculationHint.hidden = !interestMode;
 
     for (const button of calculationOptions.querySelectorAll('[data-target]')) {
         const target = button.dataset.target;
 
-        button.setAttribute(
-            'aria-pressed',
-            String(target === calculationTarget),
-        );
-
-        button.disabled = target === activeInputTarget;
-    }
-
-    for (const button of interestCalculationOptions.querySelectorAll('[data-target]')) {
-        const target = button.dataset.target;
-        const group = button.parentElement;
-
-        const selected = group.dataset.group === 'amount'
-            ? target === interestAmountTarget
-            : target === interestUpdateTarget;
+        const selected = interestMode
+            ? target === interestAmountTarget ||
+            target === interestUpdateTarget
+            : target === calculationTarget;
 
         button.setAttribute('aria-pressed', String(selected));
-        button.disabled = false;
+        button.disabled = !interestMode && target === activeInputTarget;
     }
 }
 
@@ -203,19 +192,19 @@ calculationOptions.addEventListener('click', event => {
     const button = event.target.closest('button[data-target]');
     if (!button || button.disabled) return;
 
-    setCalculationTarget(button.dataset.target);
-});
+    const target = button.dataset.target;
 
-interestCalculationOptions.addEventListener('click', event => {
-    const button = event.target.closest('button[data-target]');
-    if (!button) return;
+    if (!interestMode) {
+        setCalculationTarget(target);
+        return;
+    }
 
-    const group = button.parentElement;
-
-    if (group.dataset.group === 'amount') {
-        interestAmountTarget = button.dataset.target;
+    if (target === 'futureValue' || target === 'principalAmount') {
+        interestAmountTarget = target;
+    } else if (target === 'rate' || target === 'time') {
+        interestUpdateTarget = target;
     } else {
-        interestUpdateTarget = button.dataset.target;
+        return;
     }
 
     renderCalculationOptions();
@@ -233,10 +222,9 @@ function enterInterestMode() {
 function leaveInterestMode(event) {
     const nextTarget = event.relatedTarget;
 
-    // Keep the options visible while moving between the input and its buttons.
     if (
         nextTarget === interestEarnedInput ||
-        interestCalculationOptions.contains(nextTarget)
+        calculationOptions.contains(nextTarget)
     ) {
         return;
     }
@@ -247,7 +235,7 @@ function leaveInterestMode(event) {
 
 interestEarnedInput.addEventListener('focus', enterInterestMode);
 interestEarnedInput.addEventListener('focusout', leaveInterestMode);
-interestCalculationOptions.addEventListener('focusout', leaveInterestMode);
+calculationOptions.addEventListener('focusout', leaveInterestMode);
 
 // --- Normal calculation flow ---
 

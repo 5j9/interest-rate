@@ -107,29 +107,9 @@
                         <button type="button" data-target="time" class="calculation-toggle">TH</button>
                     </div>
 
-                    <div id="interestCalculationOptions" class="mt-3" hidden>
-                        <div class="text-xs font-medium text-gray-500 mb-1" id="interestAmountLabel">
-                            CALCULATE
-                        </div>
-                        <div class="flex flex-wrap gap-2" data-group="amount" role="group"
-                            aria-labelledby="interestAmountLabel">
-                            <button type="button" data-target="futureValue" class="calculation-toggle">FV</button>
-                            <button type="button" data-target="principalAmount" class="calculation-toggle">P</button>
-                        </div>
-
-                        <div class="text-xs font-medium text-gray-500 mt-3 mb-1" id="interestUpdateLabel">
-                            UPDATE
-                        </div>
-                        <div class="flex flex-wrap gap-2" data-group="update" role="group"
-                            aria-labelledby="interestUpdateLabel">
-                            <button type="button" data-target="rate" class="calculation-toggle">IR</button>
-                            <button type="button" data-target="time" class="calculation-toggle">TH</button>
-                        </div>
-
-                        <p class="text-xs text-gray-500 mt-2">
-                            The other amount or variable remains unchanged.
-                        </p>
-                    </div>
+                    <p id="interestCalculationHint" class="text-xs text-gray-500 mt-2" hidden>
+                        Select one amount (FV/P) and one variable to update (IR/TH).
+                    </p>
                 </div>
 
                 <p class="text-sm font-medium text-red-500 mt-3">
