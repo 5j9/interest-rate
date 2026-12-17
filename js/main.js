@@ -1,3 +1,4 @@
+// @ts-check
 import {
     PERIOD_NAMES,
     RATE_TYPES,
@@ -29,11 +30,34 @@ import { getTimeInYears, setTimeInYears } from './time.js';
 
 // --- Calculation state ---
 
+/** @type {number | null} */
 let currentEar = 0.05;
+
+/**
+ * @typedef {'futureValue' | 'principalAmount' | 'rate' | 'time'} CalculationTarget
+ */
+
+/**
+ * @typedef {'principalAmount' | 'futureValue'} AmountTarget
+ */
+
+/**
+ * @typedef {'rate' | 'time'} UpdateTarget
+ */
+
+/** @type {CalculationTarget} */
 let calculationTarget = 'futureValue';
+
+/** @type {AmountTarget} */
 let interestAmountTarget = 'futureValue';
+
+/** @type {UpdateTarget} */
 let interestUpdateTarget = 'rate';
+
+/** @type {CalculationTarget | null} */
 let activeInputTarget = null;
+
+/** @type {boolean} */
 let interestMode = false;
 
 // --- Rate matrix setup ---
@@ -43,7 +67,7 @@ for (const period of PERIOD_NAMES) {
         const id = `${type}_${period}`;
         const input = document.getElementById(id);
 
-        if (!input) continue;
+        if (!(input instanceof HTMLInputElement)) continue;
 
         MATRIX_INPUTS[id] = input;
         input.addEventListener('input', () => handleRateInput(id));
@@ -52,12 +76,18 @@ for (const period of PERIOD_NAMES) {
     }
 }
 
+/**
+ * @param {string | null} [excludeId]
+ */
 function clearRateMatrix(excludeId = null) {
     for (const [id, input] of Object.entries(MATRIX_INPUTS)) {
         if (id !== excludeId) input.value = '';
     }
 }
 
+/**
+ * @param {number | null} ear
+ */
 function applySolvedEar(ear) {
     if (ear === null || ear <= -1 || !Number.isFinite(ear)) {
         currentEar = null;
@@ -76,41 +106,69 @@ function applySolvedEar(ear) {
 function renderCalculationOptions() {
     interestCalculationHint.hidden = !interestMode;
 
-    for (const button of calculationOptions.querySelectorAll('[data-target]')) {
-        const target = button.dataset.target;
+    for (const el of calculationOptions.querySelectorAll('[data-target]')) {
+        if (!(el instanceof HTMLButtonElement)) continue;
+
+        const target = el.dataset.target;
+        if (!isCalculationTarget(target)) continue;
 
         const selected = interestMode
             ? target === interestAmountTarget ||
             target === interestUpdateTarget
             : target === calculationTarget;
 
-        button.setAttribute('aria-pressed', String(selected));
-        button.disabled = !interestMode && target === activeInputTarget;
+        el.setAttribute('aria-pressed', String(selected));
+        el.disabled = !interestMode && target === activeInputTarget;
     }
 }
 
+/**
+ * @param {CalculationTarget} target
+ */
 function clearActiveInput(target) {
     if (activeInputTarget !== target) return;
     activeInputTarget = null;
     renderCalculationOptions();
 }
 
+/**
+ * @param {CalculationTarget} target
+ */
 function setActiveInput(target) {
     activeInputTarget = target;
     renderCalculationOptions();
 }
 
+/**
+ * @param {CalculationTarget} target
+ */
 function setCalculationTarget(target) {
     calculationTarget = target;
     renderCalculationOptions();
     calculateForTarget(calculationTarget);
 }
 
+/**
+ * @param {string | undefined} target
+ * @returns {target is CalculationTarget}
+ */
+function isCalculationTarget(target) {
+    return (
+        target === 'futureValue' ||
+        target === 'principalAmount' ||
+        target === 'rate' ||
+        target === 'time'
+    );
+}
+
 calculationOptions.addEventListener('click', event => {
+    if (!(event.target instanceof Element)) return;
+
     const button = event.target.closest('button[data-target]');
-    if (!button || button.disabled) return;
+    if (!(button instanceof HTMLButtonElement) || button.disabled) return;
 
     const target = button.dataset.target;
+    if (!isCalculationTarget(target)) return;
 
     if (!interestMode) {
         setCalculationTarget(target);
@@ -137,12 +195,16 @@ function enterInterestMode() {
     renderCalculationOptions();
 }
 
+/**
+ * @param {FocusEvent} event
+ */
 function leaveInterestMode(event) {
     const nextTarget = event.relatedTarget;
+    const nextNode = nextTarget instanceof Node ? nextTarget : null;
 
     if (
-        nextTarget === interestEarnedInput ||
-        calculationOptions.contains(nextTarget)
+        nextNode === interestEarnedInput ||
+        (nextNode !== null && calculationOptions.contains(nextNode))
     ) {
         return;
     }
@@ -167,6 +229,10 @@ timeValueInput.addEventListener('focusout', () => {
 
 // --- Normal calculation flow ---
 
+/**
+ * @param {CalculationTarget} editedTarget
+ * @returns {CalculationTarget}
+ */
 function getFallbackTarget(editedTarget) {
     switch (editedTarget) {
         case 'principalAmount':
@@ -176,11 +242,12 @@ function getFallbackTarget(editedTarget) {
         case 'rate':
         case 'time':
             return 'futureValue';
-        default:
-            return 'futureValue';
     }
 }
 
+/**
+ * @param {CalculationTarget} editedTarget
+ */
 function handleNormalInput(editedTarget) {
     const targetWasEdited = calculationTarget === editedTarget;
 
@@ -197,6 +264,12 @@ function clearCalculationResult() {
     setImpliedEar(null);
 }
 
+/**
+ * @param {number | null} timeInYears
+ * @param {CalculationTarget} target
+ * @param {boolean} clearInvalidResult
+ * @returns {timeInYears is number}
+ */
 function hasValidTimeHorizon(timeInYears, target, clearInvalidResult) {
     if (timeInYears !== null) return true;
 
@@ -212,11 +285,16 @@ function hasValidTimeHorizon(timeInYears, target, clearInvalidResult) {
     return false;
 }
 
+/**
+ * @param {CalculationTarget} target
+ * @param {boolean} [clearInvalidResult]
+ */
 function calculateForTarget(target, clearInvalidResult = false) {
     const principal = readNumber(principalAmountInput);
     const futureValue = readNumber(futureValueInput);
     const timeInYears = getTimeInYears();
 
+    /** @type {number | null} */
     let result;
 
     switch (target) {
@@ -384,10 +462,19 @@ timeUnitInputs.forEach(input => {
 
 interestEarnedInput.addEventListener('input', handleInterestInput);
 
+/**
+ * @param {string} inputId
+ */
 function handleRateInput(inputId) {
     const input = MATRIX_INPUTS[inputId];
-    const [, type, period] =
-        inputId.match(/^(nominal|effective_period)_(Daily|Monthly|Quarterly|Annual)$/);
+    if (!input) return;
+
+    const match = inputId.match(
+        /^(nominal|effective_period)_(Daily|Monthly|Quarterly|Annual)$/,
+    );
+    if (!match) return;
+
+    const [, type, period] = match;
 
     const ear = calculateEffectiveAnnualRate(input, type, period);
 
@@ -419,17 +506,32 @@ function handleRateInput(inputId) {
 
 principalAmountInput.value = formatAmount(100);
 timeValueInput.value = '1';
-document.getElementById('timeUnitYears').checked = true;
+
+const timeUnitYears = /** @type {HTMLInputElement | null} */ (
+    document.getElementById('timeUnitYears')
+);
+if (timeUnitYears) timeUnitYears.checked = true;
 
 const initialRateId = 'nominal_Annual';
-MATRIX_INPUTS[initialRateId].value = '5';
+const initialRateInput = MATRIX_INPUTS[initialRateId];
+
+if (!initialRateInput) {
+    throw new Error(`Missing rate input: ${initialRateId}`);
+}
+
+initialRateInput.value = '5';
 
 currentEar = calculateEffectiveAnnualRate(
-    MATRIX_INPUTS[initialRateId],
+    initialRateInput,
     'nominal',
     'Annual',
 );
 
+if (currentEar === null) {
+    throw new Error('Invalid initial interest rate');
+}
+
 updateMatrix(MATRIX_INPUTS, currentEar, initialRateId);
+
 renderCalculationOptions();
 calculateForTarget(calculationTarget);

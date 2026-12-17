@@ -1,11 +1,15 @@
+// @ts-check
 import { timeValueInput, readNumber } from './dom.js';
 
+/**
+ * @returns {number | null} Time horizon in years, or null if invalid/empty.
+ */
 export function getTimeInYears() {
     const value = readNumber(timeValueInput);
     if (value === null || value <= 0) return null;
 
-    const selectedUnit = document.querySelector(
-        'input[name="timeUnit"]:checked',
+    const selectedUnit = /** @type {HTMLInputElement | null} */ (
+        document.querySelector('input[name="timeUnit"]:checked')
     )?.value;
 
     switch (selectedUnit) {
@@ -19,11 +23,15 @@ export function getTimeInYears() {
     }
 }
 
+/**
+ * @param {number} timeInYears
+ */
 export function setTimeInYears(timeInYears) {
-    const selectedUnit = document.querySelector(
-        'input[name="timeUnit"]:checked',
+    const selectedUnit = /** @type {HTMLInputElement | null} */ (
+        document.querySelector('input[name="timeUnit"]:checked')
     )?.value;
 
+    /** @type {number} */
     let value;
 
     switch (selectedUnit) {
