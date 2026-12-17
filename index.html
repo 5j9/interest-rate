@@ -54,7 +54,7 @@
                 </div>
 
                 <div>
-                    <label for="timeHorizon" class="block text-sm font-medium text-gray-700 mb-1">
+                    <label for="timeValue" class="block text-sm font-medium text-gray-700 mb-1">
                         Time Horizon
                     </label>
                     <div class="time-horizon-group">
@@ -77,7 +77,7 @@
                 </div>
             </div>
 
-            <div class="future-value-result">
+            <div class="future-value-result" aria-live="polite" aria-atomic="true">
                 <div>
                     <label for="futureValue" class="text-sm font-medium text-gray-700">
                         Future Value
@@ -90,7 +90,8 @@
                     <label for="interestEarned" class="text-sm font-medium text-gray-700">
                         Interest Earned
                     </label>
-                    <input type="text" inputmode="decimal" id="interestEarned" placeholder="Interest Earned"
+                    <input type="text" inputmode="decimal" id="interestEarned"
+                        aria-describedby="interestCalculationHint" placeholder="Interest Earned"
                         class="text-2xl font-bold text-gray-800 w-full p-0 border-none focus:outline-none bg-transparent">
                 </div>
 
