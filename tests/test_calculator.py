@@ -860,3 +860,21 @@ def test_calculator_recovers_after_invalid_principal_when_principal_is_target(
 
     assert amount(page, '#futureValue') == approx(105)
     assert amount(page, '#interestEarned') == approx(5)
+
+
+def test_focused_input_target_is_enabled_after_focus_leaves(
+    page: Page,
+) -> None:
+    principal = page.locator('#principalAmount')
+    principal_target = page.locator(
+        '#calculationOptions [data-target="principalAmount"]',
+    )
+    future_value_target = page.locator(
+        '#calculationOptions [data-target="futureValue"]',
+    )
+
+    principal.focus()
+    assert principal_target.is_disabled()
+
+    future_value_target.focus()
+    assert principal_target.is_enabled()

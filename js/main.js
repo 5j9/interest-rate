@@ -24,7 +24,6 @@ const impliedEarSpan = document.getElementById('impliedEar');
 const calculationOptions = document.getElementById('calculationOptions');
 const interestCalculationHint = document.getElementById('interestCalculationHint');
 
-
 const MATRIX_INPUTS = Object.create(null);
 
 // --- Calculation state ---
@@ -137,6 +136,7 @@ for (const period of PERIOD_NAMES) {
         MATRIX_INPUTS[id] = input;
         input.addEventListener('input', () => handleRateInput(id));
         input.addEventListener('focus', () => setActiveInput('rate'));
+        input.addEventListener('focusout', () => clearActiveInput('rate'));
     }
 }
 
@@ -175,6 +175,13 @@ function renderCalculationOptions() {
         button.setAttribute('aria-pressed', String(selected));
         button.disabled = !interestMode && target === activeInputTarget;
     }
+}
+
+function clearActiveInput(target) {
+    if (activeInputTarget !== target) return;
+
+    activeInputTarget = null;
+    renderCalculationOptions();
 }
 
 function setActiveInput(target) {
@@ -236,6 +243,16 @@ function leaveInterestMode(event) {
 interestEarnedInput.addEventListener('focus', enterInterestMode);
 interestEarnedInput.addEventListener('focusout', leaveInterestMode);
 calculationOptions.addEventListener('focusout', leaveInterestMode);
+
+principalAmountInput.addEventListener('focusout', () => {
+    clearActiveInput('principalAmount');
+});
+futureValueInput.addEventListener('focusout', () => {
+    clearActiveInput('futureValue');
+});
+timeValueInput.addEventListener('focusout', () => {
+    clearActiveInput('time');
+});
 
 // --- Normal calculation flow ---
 
@@ -331,7 +348,7 @@ function calculateForTarget(target, clearInvalidResult = false) {
                 return;
             }
 
-            result = calculateRateFromAmounts(principal, futureValue, timeInYears);
+            result = solveForEar(principal, futureValue, timeInYears);
             if (result === null) {
                 clearCalculationResult();
                 return;
@@ -371,10 +388,6 @@ function calculateForTarget(target, clearInvalidResult = false) {
     if (target !== 'rate') {
         setImpliedEar(null);
     }
-}
-
-function calculateRateFromAmounts(principal, futureValue, timeInYears) {
-    return solveForEar(principal, futureValue, timeInYears);
 }
 
 // --- Interest Earned calculation ---

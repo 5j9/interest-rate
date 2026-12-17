@@ -102,10 +102,14 @@
 
                     <div id="calculationOptions" class="flex flex-wrap gap-2" role="group"
                         aria-labelledby="calculationOptionsLabel">
-                        <button type="button" data-target="futureValue" class="calculation-toggle">FV</button>
-                        <button type="button" data-target="principalAmount" class="calculation-toggle">P</button>
-                        <button type="button" data-target="rate" class="calculation-toggle">IR</button>
-                        <button type="button" data-target="time" class="calculation-toggle">TH</button>
+                        <button type="button" data-target="futureValue" class="calculation-toggle"
+                            aria-label="Future Value">FV</button>
+                        <button type="button" data-target="principalAmount" class="calculation-toggle"
+                            aria-label="Principal">P</button>
+                        <button type="button" data-target="rate" class="calculation-toggle"
+                            aria-label="Interest Rate">IR</button>
+                        <button type="button" data-target="time" class="calculation-toggle"
+                            aria-label="Time Horizon">TH</button>
                     </div>
 
                     <p id="interestCalculationHint" class="text-xs text-gray-500 mt-2" hidden>

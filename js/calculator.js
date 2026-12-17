@@ -1,4 +1,3 @@
-
 import { getGrowthFactor, solveForEar } from './rates.js';
 
 /**
