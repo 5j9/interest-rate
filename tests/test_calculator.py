@@ -631,3 +631,45 @@ def test_invalid_rate_clears_calculated_time_horizon(
 
     assert page.locator('#timeValue').input_value() == ''
     assert page.locator('#interestEarned').input_value() == ''
+
+
+def test_invalid_rate_clears_calculated_principal(
+    page: Page,
+) -> None:
+    page.locator('#futureValue').fill('105')
+    page.locator(
+        '#calculationOptions button[data-target="principalAmount"]'
+    ).click()
+
+    page.locator('#nominal_Annual').fill('-100')
+
+    assert page.locator('#principalAmount').input_value() == ''
+    assert amount(page, '#futureValue') == approx(105)
+    assert page.locator('#interestEarned').input_value() == ''
+
+
+def test_invalid_rate_clears_future_value_when_rate_is_target(
+    page: Page,
+) -> None:
+    page.locator('#calculationOptions button[data-target="rate"]').click()
+
+    page.locator('#nominal_Annual').fill('-100')
+
+    assert amount(page, '#principalAmount') == approx(100)
+    assert page.locator('#futureValue').input_value() == ''
+    assert page.locator('#interestEarned').input_value() == ''
+    assert page.locator('#impliedEar').inner_text() == 'N/A'
+
+
+def test_calculator_recovers_after_invalid_rate(
+    page: Page,
+) -> None:
+    rate = page.locator('#nominal_Annual')
+
+    rate.fill('-100')
+    assert page.locator('#futureValue').input_value() == ''
+
+    rate.fill('5')
+
+    assert amount(page, '#futureValue') == approx(105)
+    assert amount(page, '#interestEarned') == approx(5)
