@@ -11,117 +11,30 @@ import {
     calculateTimeHorizon,
     calculateFromInterest,
 } from './calculator.js';
-
-// --- DOM references ---
-
-const principalAmountInput = document.getElementById('principalAmount');
-const timeValueInput = document.getElementById('timeValue');
-const timeUnitInputs = document.querySelectorAll('input[name="timeUnit"]');
-const futureValueInput = document.getElementById('futureValue');
-const interestEarnedInput = document.getElementById('interestEarned');
-const impliedEarSpan = document.getElementById('impliedEar');
-
-const calculationOptions = document.getElementById('calculationOptions');
-const interestCalculationHint = document.getElementById('interestCalculationHint');
-
-const MATRIX_INPUTS = Object.create(null);
+import {
+    principalAmountInput,
+    timeValueInput,
+    timeUnitInputs,
+    futureValueInput,
+    interestEarnedInput,
+    calculationOptions,
+    interestCalculationHint,
+    MATRIX_INPUTS,
+    formatAmount,
+    readNumber,
+    setImpliedEar,
+    setInterest,
+} from './dom.js';
+import { getTimeInYears, setTimeInYears } from './time.js';
 
 // --- Calculation state ---
 
 let currentEar = 0.05;
-
-// The normal calculation target.
 let calculationTarget = 'futureValue';
-
-// Interest Earned has two independent targets.
 let interestAmountTarget = 'futureValue';
 let interestUpdateTarget = 'rate';
-
-// The target corresponding to the field currently being edited.
 let activeInputTarget = null;
-
-// Whether the user is editing Interest Earned.
 let interestMode = false;
-
-// --- Formatting and parsing ---
-
-const amountFormatter = new Intl.NumberFormat('en-US', {
-    maximumFractionDigits: 2,
-});
-
-function formatAmount(value) {
-    return amountFormatter.format(value);
-}
-
-function readNumber(input) {
-    const value = input.value.trim().replace(/,/g, '');
-    if (value === '') return null;
-
-    const number = Number(value);
-    return Number.isFinite(number) ? number : null;
-}
-
-function setImpliedEar(ear) {
-    impliedEarSpan.textContent =
-        ear === null || !Number.isFinite(ear)
-            ? 'N/A'
-            : `${(ear * 100).toFixed(4)}%`;
-}
-
-function setInterest(principal, futureValue) {
-    if (
-        principal === null || principal <= 0 ||
-        futureValue === null || futureValue <= 0
-    ) {
-        interestEarnedInput.value = '';
-        return;
-    }
-
-    interestEarnedInput.value = formatAmount(futureValue - principal);
-}
-
-// --- Time handling ---
-
-function getTimeInYears() {
-    const value = readNumber(timeValueInput);
-    if (value === null || value <= 0) return null;
-
-    const selectedUnit = document.querySelector(
-        'input[name="timeUnit"]:checked',
-    )?.value;
-
-    switch (selectedUnit) {
-        case 'days':
-            return value / 365;
-        case 'months':
-            return value / 12;
-        case 'years':
-        default:
-            return value;
-    }
-}
-
-function setTimeInYears(timeInYears) {
-    const selectedUnit = document.querySelector(
-        'input[name="timeUnit"]:checked',
-    )?.value;
-
-    let value;
-
-    switch (selectedUnit) {
-        case 'days':
-            value = timeInYears * 365;
-            break;
-        case 'months':
-            value = timeInYears * 12;
-            break;
-        case 'years':
-        default:
-            value = timeInYears;
-    }
-
-    timeValueInput.value = String(value);
-}
 
 // --- Rate matrix setup ---
 
@@ -178,7 +91,6 @@ function renderCalculationOptions() {
 
 function clearActiveInput(target) {
     if (activeInputTarget !== target) return;
-
     activeInputTarget = null;
     renderCalculationOptions();
 }
@@ -284,7 +196,6 @@ function clearCalculationResult() {
     interestEarnedInput.value = '';
     setImpliedEar(null);
 }
-
 
 function hasValidTimeHorizon(timeInYears, target, clearInvalidResult) {
     if (timeInYears !== null) return true;
