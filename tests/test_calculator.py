@@ -523,3 +523,38 @@ def test_interest_calculation_options_have_one_pressed_target_per_group(
             )
             == target
         )
+
+
+def test_calculation_toggles_support_keyboard_activation(
+    page: Page,
+) -> None:
+    # Normal calculation group: Enter.
+    normal_target = page.locator(
+        '#calculationOptions button[data-target="principalAmount"]'
+    )
+    normal_target.focus()
+    normal_target.press('Enter')
+
+    assert normal_target.get_attribute('aria-pressed') == 'true'
+
+    # Interest Earned amount group: Space.
+    page.locator('#interestEarned').focus()
+
+    amount_target = page.locator(
+        '#interestCalculationOptions [data-group="amount"] '
+        'button[data-target="principalAmount"]'
+    )
+    amount_target.focus()
+    amount_target.press('Space')
+
+    assert amount_target.get_attribute('aria-pressed') == 'true'
+
+    # Interest Earned update group: Enter.
+    update_target = page.locator(
+        '#interestCalculationOptions [data-group="update"] '
+        'button[data-target="time"]'
+    )
+    update_target.focus()
+    update_target.press('Enter')
+
+    assert update_target.get_attribute('aria-pressed') == 'true'
