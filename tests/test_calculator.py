@@ -578,3 +578,43 @@ def test_future_value_overflow_clears_implied_ear(page: Page) -> None:
     assert page.locator('#futureValue').input_value() == ''
     assert page.locator('#interestEarned').input_value() == ''
     assert page.locator('#impliedEar').inner_text() == 'N/A'
+
+
+def test_invalid_interest_calculation_preserves_amounts(
+    page: Page,
+) -> None:
+    page.locator('#interestEarned').fill('-101')
+
+    assert page.locator('#principalAmount').input_value() == '100.00'
+    assert page.locator('#futureValue').input_value() == '105.00'
+    assert page.locator('#interestEarned').input_value() == '-101'
+
+
+def test_interest_cannot_reduce_principal_to_zero(
+    page: Page,
+) -> None:
+    interest = page.locator('#interestEarned')
+    interest.focus()
+
+    page.locator(
+        '#calculationOptions button[data-target="principalAmount"]'
+    ).click()
+
+    interest.fill('105')
+
+    assert amount(page, '#principalAmount') == approx(100)
+    assert amount(page, '#futureValue') == approx(105)
+    assert interest.input_value() == '105'
+    assert page.locator('#impliedEar').inner_text() == 'N/A'
+
+
+def test_invalid_rate_clears_dependent_results(
+    page: Page,
+) -> None:
+    page.locator('#principalAmount').fill('1000')
+    page.locator('#nominal_Annual').fill('-100')
+
+    assert amount(page, '#principalAmount') == approx(1000)
+    assert page.locator('#futureValue').input_value() == ''
+    assert page.locator('#interestEarned').input_value() == ''
+    assert page.locator('#impliedEar').inner_text() == 'N/A'

@@ -446,6 +446,7 @@ function handleRateInput(inputId) {
         currentEar = null;
         clearRateMatrix(inputId);
         setImpliedEar(null);
+        handleNormalInput('rate');
         return;
     }
 
