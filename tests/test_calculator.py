@@ -878,3 +878,20 @@ def test_focused_input_target_is_enabled_after_focus_leaves(
 
     future_value_target.focus()
     assert principal_target.is_enabled()
+
+
+def test_changing_future_value_recovers_from_invalid_intermediate_value(
+    page: Page,
+) -> None:
+    time_value = page.locator('#timeValue')
+    future_value = page.locator('#futureValue')
+
+    page.locator(
+        '#calculationOptions [data-target="time"]',
+    ).click()
+
+    future_value.fill('1')
+    assert time_value.input_value() == ''
+
+    future_value.fill('110')
+    assert float(time_value.input_value()) == approx(1.9535, abs=0.0001)

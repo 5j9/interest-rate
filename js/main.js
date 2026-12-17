@@ -286,28 +286,35 @@ function clearCalculationResult() {
     setImpliedEar(null);
 }
 
+
+function hasValidTimeHorizon(timeInYears, target, clearInvalidResult) {
+    if (timeInYears !== null) return true;
+
+    if (clearInvalidResult) {
+        if (target === 'futureValue') {
+            futureValueInput.value = '';
+        } else if (target === 'principalAmount') {
+            principalAmountInput.value = '';
+        }
+    }
+
+    clearCalculationResult();
+    return false;
+}
+
 function calculateForTarget(target, clearInvalidResult = false) {
     const principal = readNumber(principalAmountInput);
     const futureValue = readNumber(futureValueInput);
     const timeInYears = getTimeInYears();
 
-    if (timeInYears === null) {
-        if (clearInvalidResult) {
-            if (target === 'futureValue') {
-                futureValueInput.value = '';
-            } else if (target === 'principalAmount') {
-                principalAmountInput.value = '';
-            }
-        }
-
-        clearCalculationResult();
-        return;
-    }
-
     let result;
 
     switch (target) {
         case 'futureValue':
+            if (!hasValidTimeHorizon(timeInYears, target, clearInvalidResult)) {
+                return;
+            }
+
             if (principal === null || principal <= 0) {
                 clearCalculationResult();
                 return;
@@ -324,6 +331,10 @@ function calculateForTarget(target, clearInvalidResult = false) {
             break;
 
         case 'principalAmount':
+            if (!hasValidTimeHorizon(timeInYears, target, clearInvalidResult)) {
+                return;
+            }
+
             if (futureValue === null || futureValue <= 0) {
                 clearCalculationResult();
                 return;
@@ -340,6 +351,10 @@ function calculateForTarget(target, clearInvalidResult = false) {
             break;
 
         case 'rate':
+            if (!hasValidTimeHorizon(timeInYears, target, clearInvalidResult)) {
+                return;
+            }
+
             if (
                 principal === null || principal <= 0 ||
                 futureValue === null || futureValue <= 0
