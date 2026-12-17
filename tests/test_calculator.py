@@ -2,7 +2,7 @@ from collections.abc import Generator
 from math import log, log1p
 
 from playwright.sync_api import Page
-from pytest import approx, fixture
+from pytest import approx, fixture, mark
 
 
 @fixture(autouse=True)
@@ -739,5 +739,124 @@ def test_calculator_recovers_after_empty_interest(
     interest.fill('5')
 
     assert amount(page, '#principalAmount') == approx(100)
+    assert amount(page, '#futureValue') == approx(105)
+    assert amount(page, '#interestEarned') == approx(5)
+
+
+@mark.parametrize(
+    ('input_id', 'target'),
+    [
+        ('principalAmount', 'principalAmount'),
+        ('futureValue', 'futureValue'),
+        ('timeValue', 'time'),
+        ('nominal_Annual', 'rate'),
+    ],
+)
+def test_focused_input_calculation_target_is_disabled(
+    page: Page,
+    input_id: str,
+    target: str,
+) -> None:
+    options = page.locator('#calculationOptions')
+    button = options.locator(f'button[data-target="{target}"]')
+
+    page.locator(f'#{input_id}').focus()
+
+    assert button.is_disabled()
+
+    # A disabled button cannot be activated with the keyboard.
+    assert button.get_attribute('aria-pressed') == (
+        'true' if target == 'futureValue' else 'false'
+    )
+
+
+def test_interest_options_hide_after_tabbing_out_of_last_toggle(
+    page: Page,
+) -> None:
+    interest = page.locator('#interestEarned')
+    hint = page.locator('#interestCalculationHint')
+    options = page.locator('#calculationOptions')
+
+    interest.focus()
+    assert hint.is_visible()
+
+    last_toggle = options.locator('button').last
+    last_toggle.focus()
+    assert hint.is_visible()
+
+    last_toggle.press('Tab')
+
+    assert hint.is_hidden()
+
+
+def test_interest_options_remain_visible_after_shift_tabbing_to_interest(
+    page: Page,
+) -> None:
+    interest = page.locator('#interestEarned')
+    hint = page.locator('#interestCalculationHint')
+    options = page.locator('#calculationOptions')
+
+    interest.focus()
+    options.locator('button').first.focus()
+
+    options.locator('button').first.press('Shift+Tab')
+
+    assert interest.evaluate('(element) => element === document.activeElement')
+    assert hint.is_visible()
+
+
+def test_calculator_recovers_after_invalid_future_value(
+    page: Page,
+) -> None:
+    page.locator('#calculationOptions button[data-target="rate"]').click()
+
+    future_value = page.locator('#futureValue')
+    future_value.fill('0')
+    assert page.locator('#interestEarned').input_value() == ''
+
+    future_value.fill('120')
+
+    assert amount(page, '#interestEarned') == approx(20)
+    assert float(
+        page.locator('#impliedEar').inner_text().strip('%')
+    ) == approx(20)
+
+
+def test_calculator_recovers_after_invalid_principal(
+    page: Page,
+) -> None:
+    principal = page.locator('#principalAmount')
+
+    principal.fill('0')
+    assert page.locator('#interestEarned').input_value() == ''
+
+    principal.fill('200')
+
+    assert amount(page, '#futureValue') == approx(210)
+    assert amount(page, '#interestEarned') == approx(10)
+
+
+def test_calculator_recovers_after_invalid_principal_when_principal_is_target(
+    page: Page,
+) -> None:
+    options = page.locator('#calculationOptions')
+    principal = page.locator('#principalAmount')
+
+    options.locator('button[data-target="principalAmount"]').click()
+
+    principal.fill('0')
+
+    assert principal.input_value() == '0'
+    assert amount(page, '#futureValue') == approx(105)
+    assert page.locator('#interestEarned').input_value() == ''
+    assert (
+        options.locator('button[data-target="futureValue"]').get_attribute(
+            'aria-pressed'
+        )
+        == 'true'
+    )
+
+    principal.fill('100')
+
     assert amount(page, '#futureValue') == approx(105)
     assert amount(page, '#interestEarned') == approx(5)

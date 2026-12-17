@@ -40,5 +40,6 @@ def base_url() -> Generator[str, object]:
 @pytest.fixture
 def page(browser: Browser) -> typing.Generator[Page, object]:
     page = browser.new_page()
+    page.set_default_timeout(1000)
     yield page
     page.close()
