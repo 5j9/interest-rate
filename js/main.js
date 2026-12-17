@@ -254,12 +254,14 @@ function getFallbackTarget(editedTarget) {
 }
 
 function handleNormalInput(editedTarget) {
-    if (calculationTarget === editedTarget) {
+    const targetWasEdited = calculationTarget === editedTarget;
+
+    if (targetWasEdited) {
         calculationTarget = getFallbackTarget(editedTarget);
     }
 
     renderCalculationOptions();
-    calculateForTarget(calculationTarget);
+    calculateForTarget(calculationTarget, targetWasEdited);
 }
 
 function clearCalculationResult() {
@@ -267,12 +269,20 @@ function clearCalculationResult() {
     setImpliedEar(null);
 }
 
-function calculateForTarget(target) {
+function calculateForTarget(target, clearInvalidResult = false) {
     const principal = readNumber(principalAmountInput);
     const futureValue = readNumber(futureValueInput);
     const timeInYears = getTimeInYears();
 
     if (timeInYears === null) {
+        if (clearInvalidResult) {
+            if (target === 'futureValue') {
+                futureValueInput.value = '';
+            } else if (target === 'principalAmount') {
+                principalAmountInput.value = '';
+            }
+        }
+
         clearCalculationResult();
         return;
     }

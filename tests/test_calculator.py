@@ -673,3 +673,14 @@ def test_calculator_recovers_after_invalid_rate(
 
     assert amount(page, '#futureValue') == approx(105)
     assert amount(page, '#interestEarned') == approx(5)
+
+
+def test_invalid_time_clears_future_value_when_time_is_target(
+    page: Page,
+) -> None:
+    page.locator('#calculationOptions button[data-target="time"]').click()
+
+    page.locator('#timeValue').fill('')
+
+    assert page.locator('#futureValue').input_value() == ''
+    assert page.locator('#interestEarned').input_value() == ''
