@@ -618,3 +618,16 @@ def test_invalid_rate_clears_dependent_results(
     assert page.locator('#futureValue').input_value() == ''
     assert page.locator('#interestEarned').input_value() == ''
     assert page.locator('#impliedEar').inner_text() == 'N/A'
+
+
+def test_invalid_rate_clears_calculated_time_horizon(
+    page: Page,
+) -> None:
+    page.locator('#calculationOptions button[data-target="time"]').click()
+
+    assert page.locator('#timeValue').input_value() != ''
+
+    page.locator('#nominal_Annual').fill('-100')
+
+    assert page.locator('#timeValue').input_value() == ''
+    assert page.locator('#interestEarned').input_value() == ''

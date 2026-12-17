@@ -341,6 +341,7 @@ function calculateForTarget(target) {
 
             result = calculateTimeHorizon(principal, futureValue, currentEar);
             if (result === null) {
+                timeValueInput.value = '';
                 clearCalculationResult();
                 return;
             }
